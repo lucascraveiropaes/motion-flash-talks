@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Motion em Números — Escala Industrial</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --red: #F61A01;
+  --red-dim: rgba(246,26,1,0.12);
+  --red-glow: rgba(246,26,1,0.3);
+  --bg: #0D0D0D;
+  --bg2: #141414;
+  --bg3: #1C1C1C;
+  --fg: #FFFFFF;
+  --fg2: #A8A8A8;
+  --fg3: #555;
+  --border: rgba(255,255,255,0.08);
+  --border-red: rgba(246,26,1,0.35);
+
+  /* Responsive scaling variables */
+  --scale: 1;
+  --header-height: 3rem;
+  --nav-height: 3rem;
+}
+
+/* Responsive scaling for larger screens */
+@media (min-width: 1440px) {
+  :root { --scale: 1.25; }
+}
+
+@media (min-width: 1920px) {
+  :root { --scale: 1.5; }
+}
+
+@media (min-width: 2560px) {
+  :root { --scale: 2; }
+}
+
+@media (min-width: 3840px) {
+  :root { --scale: 2.5; }
+}
+
+html, body {
+  width: 100%; height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Syne', sans-serif;
+  overflow: hidden;
+  cursor: none;
+}
+
+/* CURSOR */
+#cursor {
+  position: fixed;
+  width: calc(10px * var(--scale));
+  height: calc(10px * var(--scale));
+  background: var(--red); border-radius: 50%;
+  pointer-events: none; z-index: 9999;
+  transform: translate(-50%,-50%);
+}
+#cursor-ring {
+  position: fixed;
+  width: calc(32px * var(--scale));
+  height: calc(32px * var(--scale));
+  border: calc(1px * var(--scale)) solid rgba(246,26,1,0.4);
+  border-radius: 50%;
+  pointer-events: none; z-index: 9998;
+  transform: translate(-50%,-50%);
+  transition: left 0.1s ease-out, top 0.1s ease-out;
+}
+
+/* CHROME */
+#progress {
+  position: fixed; top: 0; left: 0;
+  height: calc(2px * var(--scale));
+  background: var(--red); z-index: 500;
+  box-shadow: 0 0 calc(10px * var(--scale)) var(--red-glow);
+  transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+.logo-mark {
+  position: fixed; top: 0; left: 0; right: 0;
+  height: calc(var(--header-height) * var(--scale));
+  z-index: 400;
+  display: flex; align-items: center;
+  padding: 0 calc(2rem * var(--scale));
+  border-bottom: calc(1px * var(--scale)) solid var(--border);
+  background: var(--bg);
+  gap: calc(0.5rem * var(--scale));
+}
+.logo-mark img {
+  width: calc(30px * var(--scale));
+  height: calc(30px * var(--scale));
+  object-fit: contain;
+}
+.logo-mark span {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: calc(0.95rem * var(--scale));
+  letter-spacing: 0.22em;
+  color: var(--fg2);
+}
+#slide-label {
+  position: fixed; top: 0;
+  right: calc(2rem * var(--scale));
+  height: calc(var(--header-height) * var(--scale));
+  display: flex; align-items: center;
+  font-family: 'DM Mono', monospace;
+  font-size: calc(0.58rem * var(--scale));
+  letter-spacing: 0.2em;
+  color: var(--fg3); text-transform: uppercase; z-index: 401;
+}
+#nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  height: calc(var(--nav-height) * var(--scale));
+  z-index: 400;
+  display: flex; align-items: center; justify-content: center;
+  gap: calc(0.8rem * var(--scale));
+  background: var(--bg);
+  border-top: calc(1px * var(--scale)) solid var(--border);
+}
+.nav-dot {
+  width: calc(5px * var(--scale));
+  height: calc(5px * var(--scale));
+  border-radius: 50%;
+  background: var(--fg3); cursor: pointer;
+  transition: background 0.3s, transform 0.3s;
+}
+.nav-dot.active { background: var(--red); transform: scale(1.5); }
+#nav-counter {
+  font-family: 'DM Mono', monospace;
+  font-size: calc(0.6rem * var(--scale));
+  color: var(--fg3);
+  letter-spacing: 0.1em;
+  min-width: calc(2.8rem * var(--scale));
+  text-align: center;
+}
+.nav-btn {
+  background: none; border: none; color: var(--fg3);
+  font-size: calc(1rem * var(--scale));
+  cursor: pointer;
+  padding: 0 calc(0.3rem * var(--scale));
+  transition: color 0.2s; line-height: 1;
+}
+.nav-btn:hover { color: var(--red); }
+
+/* DECK */
+#deck {
+  position: fixed;
+  top: calc(var(--header-height) * var(--scale));
+  left: 0; right: 0;
+  bottom: calc(var(--nav-height) * var(--scale));
+  overflow: hidden;
+}
+
+.slide {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.3s ease;
+  overflow: scroll;
+}
+.slide.active { opacity: 1; pointer-events: all; }
+
+/* slide header */
+.slide-header {
+  flex-shrink: 0;
+  padding: calc(1.2rem * var(--scale)) calc(3rem * var(--scale)) calc(1rem * var(--scale));
+  border-bottom: calc(1px * var(--scale)) solid var(--border);
+  display: flex; align-items: flex-end; justify-content: space-between;
+  position: relative;
+}
+.slide-header::after {
+  content: '';
+  position: absolute;
+  bottom: calc(-1px * var(--scale));
+  left: calc(3rem * var(--scale));
+  width: calc(2.5rem * var(--scale));
+  height: calc(2px * var(--scale));
+  background: var(--red);
+  box-shadow: 0 0 calc(8px * var(--scale)) var(--red-glow);
+}
+.h-label {
+  font-family: 'DM Mono', monospace;
+  font-size: calc(0.56rem * var(--scale));
+  letter-spacing: 0.22em;
+  color: var(--red); text-transform: uppercase;
+  margin-bottom: calc(0.3rem * var(--scale));
+}
+.slide-header h2 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: calc(2.3rem * var(--scale));
+  letter-spacing: 0.03em; color: var(--fg); line-height: 1.05;
+}
+.h-index {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: calc(4rem * var(--scale));
+  color: rgba(255,255,255,0.03);
+  line-height: 1; flex-shrink: 0;
+  margin-bottom: calc(-0.2rem * var(--scale));
+}
+
+/* slide body */
+.slide-body {
+  flex: 1; min-height: 0;
+  padding: calc(1.4rem * var(--scale)) calc(3rem * var(--scale)) calc(1.2rem * var(--scale));
+  display: flex; flex-direction: column; justify-content: center;
+  overflow: hidden;
+}
+
+/* ── COMPONENTS ── */
+
+.bull-list {
+  list-style: none; display: flex; flex-direction: column;
+  gap: calc(0.85rem * var(--scale));
+}
+.bull-list li {
+  display: grid;
+  grid-template-columns: calc(0.9rem * var(--scale)) 1fr;
+  gap: calc(0.6rem * var(--scale));
+  font-size: calc(1rem * var(--scale));
+  color: var(--fg2);
+  line-height: 1.55;
+}
+.bull-list li::before {
+  content: '▸';
+  color: var(--red);
+  font-size: calc(0.65rem * var(--scale));
+  margin-top: calc(0.2rem * var(--scale));
+}
+.bull-list li strong { color: var(--fg); font-weight: 700; }
+
+.two-col {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 0; height: 100%;
+}
+.col-l {
+  padding-right: calc(2.5rem * var(--scale));
+  display: flex; flex-direction: column; justify-content: center;
+}
+.col-r {
+  border-left: calc(1px * var(--scale)) solid var(--border);
+  padding-left: calc(2.5rem * var(--scale));
+  display: flex; flex-direction: column; justify-content: center;
+}
+
+.sec-label {
+  font-family: 'DM Mono', monospace;
+  font-size: calc(1.2rem * var(--scale));
+  letter-spacing: 0.25em;
+  color: var(--red); text-transform: uppercase;
+  margin-bottom: calc(1.5rem * var(--scale));
+  display: block;
+  font-weight: 500;
+}
+
+/* KPI rows */
+.kpi-stack {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: calc(0.7rem * var(--scale));
+}
+.kpi-row, .kpi-row-grid {
+  display: grid;
+  grid-template-columns: calc(5.5rem * var(--scale)) 1fr;
+  align-items: center;
+  gap: calc(1rem * var(--scale));
+  padding: calc(0.8rem * var(--scale)) calc(1.1rem * var(--scale));
+  border: calc(1px * var(--scale)) solid var(--border);
+  border-radius: calc(6px * var(--scale));
+  background: var(--bg2);
+  transition: border-color 0.25s;
+}
+.kpi-row:hover, .kpi-row-grid:hover { border-color: var(--border-red); }
+.kpi-val {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: calc(1.5rem * var(--scale));
+  color: var(--red);
+  line-height: 1;
+  white-space: nowrap;
+}
+.kpi-text {
+  font-size: calc(0.92rem * var(--scale));
+  color: var(--fg2);
+  line-height: 1.45;
+}
+
+/* Feature cards */
+.feat-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: calc(0.6rem * var(--scale));
+}
+.feat-card {
+  border: calc(1px * var(--scale)) solid var(--border);
+  border-radius: calc(6px * var(--scale));
+  padding: calc(0.8rem * var(--scale)) calc(0.9rem * var(--scale));
+  background: var(--bg2);
+  transition: border-color 0.25s;
+}
+.feat-card:hover { border-color: var(--border-red); }
+.fc-icon {
+  font-size: calc(1.2rem * var(--scale));
+  margin-bottom: calc(0.35rem * var(--scale));
+}
+.fc-name {
+  font-weight: 700;
+  font-size: calc(1rem * var(--scale));
+  color: var(--fg);
+  margin-bottom: calc(0.2rem * var(--scale));
+}
+.fc-desc {
+  font-size: calc(0.92rem * var(--scale));
+  color: var(--fg3);
+  line-height: 1.45;
+}
+
+code {
+  font-family: 'DM Mono', monospace;
+  background: var(--red-dim); color: var(--red);
+  padding: calc(0.1rem * var(--scale)) calc(0.3rem * var(--scale));
+  border-radius: calc(3px * var(--scale));
+  font-size: calc(0.68rem * var(--scale));
+}
+
+/* Group cards */
+.group-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: calc(0.8rem * var(--scale));
+  height: 100%;
+}
+.group-card {
+  border: calc(1px * var(--scale)) solid var(--border);
+  border-radius: calc(7px * var(--scale));
+  padding: calc(1.1rem * var(--scale)) calc(1.2rem * var(--scale));
+  background: var(--bg2);
+  position: relative; overflow: hidden;
+  transition: border-color 0.25s, transform 0.25s;
+  display: flex; flex-direction: column;
+  gap: calc(0.2rem * var(--scale));
+}
+.group-card:hover {
+  border-color: var(--border-red);
+  transform: translateY(calc(-2px * var(--scale)));
+}
+.group-card::before {
+  content: ''; position: absolute; top: 0; left: 0;
+  width: calc(3px * var(--scale));
+  height: 100%; background: var(--red);
+}
+.gc-ghost {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: calc(4.5rem * var(--scale));
+  line-height: 1;
+  color: rgba(246,26,1,0.08);
+  position: absolute;
+  right: calc(0.4rem * var(--scale));
+  bottom: calc(-0.4rem * var(--scale));
+  pointer-events: none;
+}
+.gc-name {
+  font-family: 'DM Mono', monospace;
+  font-size: calc(0.6rem * var(--scale));
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+.gc-title {
+  font-size: calc(1rem * var(--scale));
+  font-weight: 700;
+  color: var(--fg);
+  margin-bottom: calc(0.2rem * var(--scale));
+}
+.gc-vol {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: calc(2rem * var(--scale));
+  color: var(--fg);
+  line-height: 1;
+}
+.gc-desc {
+  font-size: calc(0.92rem * var(--scale));
+  color: var(--fg3);
+  line-height: 1.45;
+  margin-top: calc(0.15rem * var(--scale));
+}
+
+/* Pipeline */
+.pipeline {
+  display: flex; align-items: stretch; width: 100%;
+  margin-bottom: calc(1.2rem * var(--scale));
+  flex-shrink: 0;
+}
+.pipe-step {
+  flex: 1; background: var(--bg2);
+  border: calc(1px * var(--scale)) solid var(--border);
+  padding: calc(0.9rem * var(--scale)) calc(1rem * var(--scale));
+  text-align: center;
+  transition: border-color 0.25s;
+}
+.pipe-step:first-child {
+  border-radius: calc(7px * var(--scale)) 0 0 calc(7px * var(--scale));
+}
+.pipe-step:last-child {
+  border-radius: 0 calc(7px * var(--scale)) calc(7px * var(--scale)) 0;
+}
+.pipe-step:hover { border-color: var(--border-red); }
+.pipe-arrow {
+  display: flex; align-items: center;
+  padding: 0 calc(0.3rem * var(--scale));
+  color: var(--red);
+  font-size: calc(0.9rem * var(--scale));
+  flex-shrink: 0;
+}
+.ps-num {
+  width: calc(1.6rem * var(--scale));
+  height: calc(1.6rem * var(--scale));
+  border-radius: 50%;
+  border: calc(1px * var(--scale)) solid var(--border-red);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto calc(0.4rem * var(--scale));
+  font-family: 'DM Mono', monospace;
+  font-size: calc(0.6rem * var(--scale));
+  color: var(--red);
+}
+.ps-title {
+  font-size: calc(0.9rem * var(--scale));
+  font-weight: 700;
+  color: var(--fg);
+  margin-bottom: calc(0.25rem * var(--scale));
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.ps-desc {
+  font-size: calc(0.82rem * var(--scale));
+  color: var(--fg3);
+  line-height: 1.45;
+}
+
+/* Table */
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table thead tr {
+  border-bottom: calc(1px * var(--scale)) solid var(--border-red);
+}
+.data-table th {
+  font-family: 'DM Mono', monospace;
+  font-size: calc(0.9rem * var(--scale));
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--red);
+  padding: 0 calc(0.8rem * var(--scale)) calc(0.65rem * var(--scale)) 0;
+  text-align: left; font-weight: 400;
+}
+.data-table tbody tr {
+  border-bottom: calc(1px * var(--scale)) solid var(--border);
+  transition: background 0.2s;
+}
+.data-table tbody tr:hover { background: rgba(246,26,1,0.04); }
+.data-table td {
+  padding: calc(0.6rem * var(--scale)) calc(0.8rem * var(--scale)) calc(0.6rem * var(--scale)) 0;
+  font-size: calc(0.9rem * var(--scale));
+  color: var(--fg2);
+  vertical-align: middle;
+}
+.data-table td:first-child {
+  font-family: 'DM Mono', monospace;
+  font-size: calc(1rem * var(--scale));
+  color: var(--fg);
+  font-weight: 500;
+}
+.bar-wrap {
+  background: var(--bg3);
+  border-radius: calc(2px * var(--scale));
+  height: calc(4px * var(--scale));
+  overflow: hidden;
+  min-width: calc(80px * var(--scale));
+}
+.bar-fill {
+  height: 100%; background: var(--red);
+  border-radius: calc(2px * var(--scale));
+  box-shadow: 0 0 calc(4px * var(--scale)) var(--red-glow);
+}
+.tag {
+  display: inline-block; font-family: 'DM Mono', monospace;
+  font-size: calc(0.8rem * var(--scale));
+  letter-spacing: 0.06em; text-transform: uppercase;
+  padding: calc(0.16rem * var(--scale)) calc(0.4rem * var(--scale));
+  border-radius: calc(3px * var(--scale));
+  background: var(--red-dim); color: var(--red);
+  border: calc(1px * var(--scale)) solid var(--border-red);
+  white-space: nowrap;
+}
+
+/* Impact */
+.impact-big {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(calc(4rem * var(--scale)), 8vw, calc(7.5rem * var(--scale)));
+  line-height: 0.9;
+  color: var(--red);
+  text-shadow: 0 0 calc(50px * var(--scale)) var(--red-glow);
+  margin-bottom: calc(0.5rem * var(--scale));
+}
+.impact-label {
+  font-size: calc(0.9rem * var(--scale));
+  font-weight: 700;
+  color: var(--fg);
+  margin-bottom: calc(0.4rem * var(--scale));
+}
+.impact-sub {
+  font-size: calc(0.75rem * var(--scale));
+  color: var(--fg3);
+  line-height: 1.6;
+}
+
+/* Animations */
+.slide.active .anim-up {
+  animation: fadeUp 0.5s cubic-bezier(0.16,1,0.3,1) both;
+}
+.slide.active .anim-up:nth-child(1){ animation-delay:0.05s }
+.slide.active .anim-up:nth-child(2){ animation-delay:0.12s }
+.slide.active .anim-up:nth-child(3){ animation-delay:0.19s }
+.slide.active .anim-up:nth-child(4){ animation-delay:0.26s }
+.slide.active .anim-up:nth-child(5){ animation-delay:0.33s }
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(calc(14px * var(--scale))); }
+  to   { opacity:1; transform:translateY(0); }
+}
+.slide.active .anim-fade { animation: fadeIn 0.6s ease both; }
+.slide.active .anim-fade:nth-child(1){ animation-delay:0.08s }
+.slide.active .anim-fade:nth-child(2){ animation-delay:0.18s }
+.slide.active .anim-fade:nth-child(3){ animation-delay:0.28s }
+.slide.active .anim-fade:nth-child(4){ animation-delay:0.38s }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+::-webkit-scrollbar { display:none; }
+
+/* Fullscreen button */
+#btn-fullscreen {
+  position: fixed;
+  bottom: calc(0.55rem * var(--scale));
+  right: calc(0.8rem * var(--scale));
+  z-index: 500;
+  background: var(--bg2);
+  border: calc(1px * var(--scale)) solid var(--border);
+  color: var(--fg3);
+  border-radius: calc(5px * var(--scale));
+  width: calc(2rem * var(--scale));
+  height: calc(2rem * var(--scale));
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: color 0.2s, border-color 0.2s;
+  padding: 0;
+}
+#btn-fullscreen:hover { color: var(--red); border-color: var(--border-red); }
+#btn-fullscreen svg {
+  width: calc(14px * var(--scale));
+  height: calc(14px * var(--scale));
+}
+
+/* Lucide icon sizing in feat-cards */
+.fc-icon {
+  margin-bottom: calc(0.4rem * var(--scale));
+  color: var(--red);
+  display: flex; align-items: center;
+}
+.fc-icon svg {
+  width: calc(16px * var(--scale));
+  height: calc(16px * var(--scale));
+  stroke: var(--red);
+}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<div id="progress"></div>
+
+<div class="logo-mark">
+  <img src="../icon.png" alt="Motion" onerror="this.onerror=null;this.src='../logo-text-white.png'">
+</div>
+<div id="slide-label">Introduction</div>
+
+<div id="deck">
+
+  <!-- S1 — TÍTULO -->
+  <div class="slide active" id="s1" style="flex-direction:row;">
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:calc(3rem * var(--scale)) calc(3rem * var(--scale)) calc(3rem * var(--scale)) calc(3.5rem * var(--scale));position:relative;z-index:2;">
+      <div class="anim-up" style="font-family:'DM Mono',monospace;font-size:calc(0.58rem * var(--scale));letter-spacing:0.26em;color:var(--red);text-transform:uppercase;margin-bottom:calc(1.2rem * var(--scale));display:flex;align-items:center;gap:calc(0.7rem * var(--scale));">
+        <span style="display:block;width:calc(1.6rem * var(--scale));height:calc(1px * var(--scale));background:var(--red);flex-shrink:0;"></span>
+        Recrutamento Tech · 2026
+      </div>
+      <h1 class="anim-up" style="font-family:'Bebas Neue',sans-serif;font-size:calc(6rem * var(--scale));line-height:0.93;letter-spacing:0.02em;margin-bottom:calc(1.4rem * var(--scale));">
+        MOTION<br><span style="color:var(--red)">EM NÚMEROS</span>
+      </h1>
+      <p class="anim-up" style="font-size:calc(1.2rem * var(--scale));color:var(--fg2);line-height:1.4;max-width:38ch;">
+        Escala que Impressiona
+      </p>
+    </div>
+    <div style="flex:1;position:relative;overflow:hidden;">
+      <div style="position:absolute;inset:0;background:linear-gradient(135deg,#1a0000 0%,var(--bg) 65%);"></div>
+      <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(246,26,1,0.07) 1px,transparent 1px),linear-gradient(90deg,rgba(246,26,1,0.07) 1px,transparent 1px);background-size:calc(50px * var(--scale)) calc(50px * var(--scale));"></div>
+      <div style="position:absolute;bottom:calc(-3rem * var(--scale));right:calc(-2rem * var(--scale));font-family:'Bebas Neue',sans-serif;font-size:22vw;color:rgba(246,26,1,0.05);line-height:1;pointer-events:none;letter-spacing:-0.02em;">M</div>
+      <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;gap:calc(0.8rem * var(--scale));width:76%;">
+        <div class="anim-fade" style="border:calc(1px * var(--scale)) solid var(--border);border-left:calc(3px * var(--scale)) solid var(--red);background:rgba(12,12,12,0.8);backdrop-filter:blur(calc(8px * var(--scale)));padding:calc(0.9rem * var(--scale)) calc(1.2rem * var(--scale));border-radius:calc(6px * var(--scale));">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:calc(2.2rem * var(--scale));color:var(--red);line-height:1;margin-bottom:calc(0.15rem * var(--scale));">$8B</div>
+          <div style="font-family:'DM Mono',monospace;font-size:calc(0.9rem * var(--scale));letter-spacing:0.14em;color:var(--fg3);text-transform:uppercase;">Vendas Anuais</div>
+        </div>
+        <div class="anim-fade" style="border:calc(1px * var(--scale)) solid var(--border);border-left:calc(3px * var(--scale)) solid var(--red);background:rgba(12,12,12,0.8);backdrop-filter:blur(calc(8px * var(--scale)));padding:calc(0.9rem * var(--scale)) calc(1.2rem * var(--scale));border-radius:calc(6px * var(--scale));">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:calc(2.2rem * var(--scale));color:var(--red);line-height:1;margin-bottom:calc(0.15rem * var(--scale));">10M+</div>
+          <div style="font-family:'DM Mono',monospace;font-size:calc(0.9rem * var(--scale));letter-spacing:0.14em;color:var(--fg3);text-transform:uppercase;">SKUs no Catálogo</div>
+        </div>
+        <div class="anim-fade" style="border:calc(1px * var(--scale)) solid var(--border);border-left:calc(3px * var(--scale)) solid var(--red);background:rgba(12,12,12,0.8);backdrop-filter:blur(calc(8px * var(--scale)));padding:calc(0.9rem * var(--scale)) calc(1.2rem * var(--scale));border-radius:calc(6px * var(--scale));">
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:calc(2.2rem * var(--scale));color:var(--red);line-height:1;margin-bottom:calc(0.15rem * var(--scale));">12.814</div>
+          <div style="font-family:'DM Mono',monospace;font-size:calc(0.9rem * var(--scale));letter-spacing:0.14em;color:var(--fg3);text-transform:uppercase;">Tabelas DB2</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S2 — ESCALA GLOBAL -->
+  <div class="slide" id="s2">
+    <div class="slide-header">
+      <div>
+        <div class="h-label">Escala Global</div>
+        <h2>$8 Bilhões</h2>
+      </div>
+      <div class="h-index">02</div>
+    </div>
+    <div class="slide-body" style="justify-content:center;">
+      <div style="max-width:90%;margin:0 auto;">
+        <div class="impact-big anim-up" style="margin-bottom:calc(1.5rem * var(--scale));">$8B+</div>
+        <div class="kpi-stack">
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">200.000+</div>
+            <div class="kpi-text">Clientes ativos globalmente</div>
+          </div>
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">600+</div>
+            <div class="kpi-text">Filiais na América do Norte</div>
+          </div>
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">150+</div>
+            <div class="kpi-text">Locações na Australásia</div>
+          </div>
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">10M+</div>
+            <div class="kpi-text">SKUs no catálogo de produtos</div>
+          </div>
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">14+</div>
+            <div class="kpi-text">Filiais no México (expansão LATAM)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S3 — ESCALA DE DADOS -->
+  <div class="slide" id="s3">
+    <div class="slide-header">
+      <div>
+        <div class="h-label">Escala de Dados</div>
+        <h2>12.814 Tabelas</h2>
+      </div>
+      <div class="h-index">03</div>
+    </div>
+    <div class="slide-body" style="justify-content:center;">
+      <div style="max-width:90%;margin:0 auto;">
+        <div class="impact-big anim-up" style="margin-bottom:calc(1.5rem * var(--scale));">12.814</div>
+        <div class="kpi-stack">
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">12.814</div>
+            <div class="kpi-text">Tabelas de banco de dados DB2 documentadas</div>
+          </div>
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">72</div>
+            <div class="kpi-text">Schemas DB2 mapeados</div>
+          </div>
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">15.000+</div>
+            <div class="kpi-text">Linhas de COBOL por arquivo (legado de 30+ anos)</div>
+          </div>
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">25.000+</div>
+            <div class="kpi-text">Arquivos de documentação técnica gerados</div>
+          </div>
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">8.967</div>
+            <div class="kpi-text">Diagramas Mermaid de arquitetura e fluxo</div>
+          </div>
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">259</div>
+            <div class="kpi-text">Telas UI documentadas end-to-end</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S4 — IA EM PRODUÇÃO -->
+  <div class="slide" id="s4">
+    <div class="slide-header">
+      <div>
+        <div class="h-label">IA em Produção</div>
+        <h2>5 Milhões de Produtos</h2>
+      </div>
+      <div class="h-index">04</div>
+    </div>
+    <div class="slide-body" style="justify-content:center;">
+      <div style="max-width:90%;margin:0 auto;">
+        <div class="impact-big anim-up" style="margin-bottom:calc(1.5rem * var(--scale));">5M</div>
+        <div class="kpi-stack">
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">2-5M</div>
+            <div class="kpi-text">Produtos indexados em busca semântica (ProductMatcher)</div>
+          </div>
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">&lt;500ms</div>
+            <div class="kpi-text">Latência P95 em buscas vetoriais com 5M itens</div>
+          </div>
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">768</div>
+            <div class="kpi-text">Dimensões de embeddings para busca semântica</div>
+          </div>
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">10.000</div>
+            <div class="kpi-text">Itens processados por minuto em batch (throughput)</div>
+          </div>
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">30+</div>
+            <div class="kpi-text">APIs de concorrentes integradas (Fastenal, Grainger, McMaster)</div>
+          </div>
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">50+</div>
+            <div class="kpi-text">Microserviços orquestrados (Python, NestJS, FastAPI)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S5 — AUTOMAÇÃO INTELIGENTE -->
+  <div class="slide" id="s5">
+    <div class="slide-header">
+      <div>
+        <div class="h-label">Automação Inteligente</div>
+        <h2>50+ Nós LangGraph</h2>
+      </div>
+      <div class="h-index">05</div>
+    </div>
+    <div class="slide-body" style="justify-content:center;">
+      <div style="max-width:90%;margin:0 auto;">
+        <div class="impact-big anim-up" style="margin-bottom:calc(1.5rem * var(--scale));">50+</div>
+        <div class="kpi-stack">
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">50+</div>
+            <div class="kpi-text">Nós LangGraph no Copilot (processamento de pedidos)</div>
+          </div>
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">23</div>
+            <div class="kpi-text">Tipos de eventos rastreados em tempo real</div>
+          </div>
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">EDI 850</div>
+            <div class="kpi-text">Parsing de padrão industrial X12 automático</div>
+          </div>
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">Email/Fax/PDF</div>
+            <div class="kpi-text">Processamento de dados não estruturados com LLMs</div>
+          </div>
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">Detecção</div>
+            <div class="kpi-text">Fraude multi-sinais em tempo real</div>
+          </div>
+          <div class="kpi-row anim-fade">
+            <div class="kpi-val">Human-in-loop</div>
+            <div class="kpi-text">Validação humana quando necessário (UI React)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S6 — TECNOLOGIA -->
+  <div class="slide" id="s6">
+    <div class="slide-header">
+      <div>
+        <div class="h-label">Tecnologia</div>
+        <h2>COBOL + Python + GPU</h2>
+      </div>
+      <div class="h-index">06</div>
+    </div>
+    <div class="slide-body">
+      <div class="two-col">
+        <div class="col-l">
+          <span class="sec-label">Backend</span>
+          <ul class="bull-list">
+            <li class="anim-up"><p><strong>COBOL</strong> — 15.000+ linhas/arquivo</p></li>
+            <li class="anim-up"><p><strong>Java</strong> — 30+ anos, 426 SAMs</p></li>
+            <li class="anim-up"><p><strong>Python</strong> — FastAPI, LangGraph</p></li>
+            <li class="anim-up"><p><strong>NestJS</strong> — Node.js enterprise</p></li>
+          </ul>
+          <span class="sec-label" style="margin-top:calc(1rem * var(--scale));">Frontend</span>
+          <ul class="bull-list">
+            <li class="anim-up"><p><strong>React, Next.js, Angular, Ionic</strong></p></li>
+            <li class="anim-up"><p><strong>ExtJS</strong> — 259 telas legacy</p></li>
+          </ul>
+        </div>
+        <div class="col-r">
+          <span class="sec-label">Data & IA</span>
+          <ul class="bull-list">
+            <li class="anim-up"><p><strong>DB2</strong> — 12.814 tabelas</p></li>
+            <li class="anim-up"><p><strong>PostgreSQL, Elasticsearch, Redis</strong></p></li>
+            <li class="anim-up"><p><strong>FAISS GPU</strong> — vector search</p></li>
+            <li class="anim-up"><p><strong>Transformers, TensorFlow</strong></p></li>
+            <li class="anim-up"><p><strong>LangGraph, LangChain</strong></p></li>
+          </ul>
+          <span class="sec-label" style="margin-top:calc(1rem * var(--scale));">Cloud & DevOps</span>
+          <ul class="bull-list">
+            <li class="anim-up"><p><strong>Google Cloud Platform</strong></p></li>
+            <li class="anim-up"><p><strong>Kubernetes, GKE, Vertex AI</strong></p></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S7 — RESUMO EM NÚMEROS -->
+  <div class="slide" id="s7">
+    <div class="slide-header">
+      <div>
+        <div class="h-label">Resumo em Números</div>
+        <h2>Isso é Escala</h2>
+      </div>
+      <div class="h-index">07</div>
+    </div>
+    <div class="slide-body" style="justify-content:flex-start;padding-top:calc(1rem * var(--scale));">
+      <div style="overflow-y:auto;max-height:100%;width:100%;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Métrica</th>
+              <th>Número</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="anim-up"><td>Vendas anuais</td><td style="color:var(--red);font-family:'Bebas Neue',sans-serif;font-size:calc(1.2rem * var(--scale));">$8B</td></tr>
+            <tr class="anim-up"><td>Clientes</td><td style="color:var(--red);font-family:'Bebas Neue',sans-serif;font-size:calc(1.2rem * var(--scale));">200.000</td></tr>
+            <tr class="anim-up"><td>SKUs no catálogo</td><td style="color:var(--red);font-family:'Bebas Neue',sans-serif;font-size:calc(1.2rem * var(--scale));">10M+</td></tr>
+            <tr class="anim-up"><td>Produtos em busca semântica</td><td style="color:var(--red);font-family:'Bebas Neue',sans-serif;font-size:calc(1.2rem * var(--scale));">5M</td></tr>
+            <tr class="anim-up"><td>Tabelas DB2</td><td style="color:var(--red);font-family:'Bebas Neue',sans-serif;font-size:calc(1.2rem * var(--scale));">12.814</td></tr>
+            <tr class="anim-up"><td>Microserviços</td><td style="color:var(--red);font-family:'Bebas Neue',sans-serif;font-size:calc(1.2rem * var(--scale));">50+</td></tr>
+            <tr class="anim-up"><td>APIs integradas</td><td style="color:var(--red);font-family:'Bebas Neue',sans-serif;font-size:calc(1.2rem * var(--scale));">30+</td></tr>
+            <tr class="anim-up"><td>Nós LangGraph</td><td style="color:var(--red);font-family:'Bebas Neue',sans-serif;font-size:calc(1.2rem * var(--scale));">50+</td></tr>
+            <tr class="anim-up"><td>Linhas COBOL (por arquivo)</td><td style="color:var(--red);font-family:'Bebas Neue',sans-serif;font-size:calc(1.2rem * var(--scale));">15.000+</td></tr>
+            <tr class="anim-up"><td>Latência busca (p95)</td><td style="color:var(--red);font-family:'Bebas Neue',sans-serif;font-size:calc(1.2rem * var(--scale));">&lt;500ms</td></tr>
+            <tr class="anim-up"><td>Throughput batch</td><td style="color:var(--red);font-family:'Bebas Neue',sans-serif;font-size:calc(1.2rem * var(--scale));">10.000/min</td></tr>
+            <tr class="anim-up"><td>Arquivos de documentação</td><td style="color:var(--red);font-family:'Bebas Neue',sans-serif;font-size:calc(1.2rem * var(--scale));">25.000+</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- S8 — ENCERRAMENTO -->
+  <div class="slide" id="s8" style="align-items:center;justify-content:center;text-align:center;overflow:hidden;">
+    <div style="position:absolute;font-family:'Bebas Neue',sans-serif;font-size:26vw;letter-spacing:-0.05em;color:rgba(246,26,1,0.04);pointer-events:none;user-select:none;line-height:1;">M</div>
+    <div class="anim-up" style="font-family:'DM Mono',monospace;font-size:calc(0.58rem * var(--scale));letter-spacing:0.3em;color:var(--red);text-transform:uppercase;margin-bottom:calc(1.6rem * var(--scale));display:flex;align-items:center;gap:calc(0.9rem * var(--scale));">
+      <span style="display:block;width:calc(2.2rem * var(--scale));height:calc(1px * var(--scale));background:var(--red);"></span>
+      Aurum + Motion · 2026
+      <span style="display:block;width:calc(2.2rem * var(--scale));height:calc(1px * var(--scale));background:var(--red);"></span>
+    </div>
+    <h2 class="anim-up" style="font-family:'Bebas Neue',sans-serif;font-size:clamp(calc(4rem * var(--scale)),9vw,calc(9rem * var(--scale)));line-height:0.92;letter-spacing:0.02em;margin-bottom:calc(1.6rem * var(--scale));">
+      NÃO É<br><span style="color:var(--red);">CRUD</span>
+    </h2>
+    <p class="anim-up" style="font-size:calc(1.3rem * var(--scale));color:var(--fg);line-height:1.7;max-width:32ch;margin-bottom:calc(2rem * var(--scale));font-weight:600;">
+      É Engenharia de Sistemas Complexos
+    </p>
+    <div class="anim-up" style="display:flex;flex-direction:column;gap:calc(0.6rem * var(--scale));font-size:calc(0.95rem * var(--scale));color:var(--fg2);line-height:1.7;max-width:42ch;">
+      <p>Cliente global <strong style="color:var(--red);">$8B</strong></p>
+      <p>Time brasileiro (Aurum)</p>
+      <p>IA em <strong style="color:var(--red);">produção</strong></p>
+      <p>Legado + Moderno</p>
+      <p>Impacto real</p>
+    </div>
+    <div class="anim-up" style="margin-top:calc(2.5rem * var(--scale));font-size:calc(0.82rem * var(--scale));color:var(--fg3);">
+      Interessou? Fale com a gente.
+    </div>
+  </div>
+
+  <!-- S9 — QR CODES (VAGAS) -->
+  <div class="slide" id="s9">
+    <div class="slide-header">
+      <div>
+        <div class="h-label">Junte-se ao Time</div>
+        <h2>Vagas & Conexão</h2>
+      </div>
+      <div class="h-index">09</div>
+    </div>
+    <div class="slide-body" style="justify-content:center;">
+      <div class="two-col" style="gap:0; align-items:center;">
+        <div class="col-l" style="align-items:center; text-align:center; padding-right:calc(3rem * var(--scale)); border-right: calc(1px * var(--scale)) solid var(--border);">
+          <span class="sec-label">LinkedIn</span>
+          <div style="background:white; padding:calc(1.2rem * var(--scale)); border:calc(4px * var(--scale)) solid var(--red); margin-bottom:calc(1rem * var(--scale));">
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=https://www.linkedin.com/in/lucas-craveiro-paes" style="width:calc(300px * var(--scale)); height:calc(300px * var(--scale)); display:block;">
+          </div>
+          <p style="font-family:'DM Mono',monospace; font-size:calc(0.7rem * var(--scale)); color:var(--fg3);">/in/lucas-craveiro-paes</p>
+        </div>
+        <div class="col-r" style="align-items:center; text-align:center; padding-left:calc(3rem * var(--scale)); border-left:none;">
+          <span class="sec-label">Vagas Abertas</span>
+          <div style="background:white; padding:calc(1.2rem * var(--scale)); border:calc(4px * var(--scale)) solid var(--red); margin-bottom:calc(1rem * var(--scale));">
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=https://www.linkedin.com/TODO-JOBS-POST" style="width:calc(300px * var(--scale)); height:calc(300px * var(--scale)); display:block;">
+          </div>
+          <p style="font-family:'DM Mono',monospace; font-size:calc(0.7rem * var(--scale)); color:var(--fg3);">linkedin.com/company/aurum/jobs</p>
+        </div>
+      </div>
+      <h1 class="anim-up" style="font-family:'Bebas Neue',sans-serif; font-size:calc(3rem * var(--scale)); text-align:center; margin-top:calc(2rem * var(--scale)); opacity:0.3;">OBRIGADO!</h1>
+    </div>
+  </div>
+
+
+
+</div><!-- /deck -->
+
+<button id="btn-fullscreen" title="Fullscreen">
+  <i data-lucide="maximize-2"></i>
+</button>
+
+<div id="nav">
+  <button class="nav-btn" id="btn-prev">←</button>
+  <div id="dots" style="display:flex;align-items:center;gap:calc(0.4rem * var(--scale));"></div>
+  <span id="nav-counter">01 / 15</span>
+  <button class="nav-btn" id="btn-next">→</button>
+</div>
+
+<script>
+  const cursor = document.getElementById('cursor');
+  const ring   = document.getElementById('cursor-ring');
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top  = e.clientY + 'px';
+    ring.style.left   = e.clientX + 'px';
+    ring.style.top    = e.clientY + 'px';
+  });
+
+  const slides     = document.querySelectorAll('.slide');
+  const dotsEl     = document.getElementById('dots');
+  const counter    = document.getElementById('nav-counter');
+  const progress   = document.getElementById('progress');
+  const slideLabel = document.getElementById('slide-label');
+  const total      = slides.length;
+  let current      = 0;
+
+  const labels = [
+    'Motion em Números','Escala Global','Escala de Dados','IA em Produção',
+    'Automação Inteligente','Tecnologia','Resumo em Números','Encerramento','Vagas'
+  ];
+
+  slides.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'nav-dot' + (i === 0 ? ' active' : '');
+    d.addEventListener('click', () => goTo(i));
+    dotsEl.appendChild(d);
+  });
+
+  function goTo(n) {
+    if (n < 0 || n >= total) return;
+    slides[current].classList.remove('active');
+    dotsEl.children[current].classList.remove('active');
+    current = n;
+    slides[current].classList.add('active');
+    dotsEl.children[current].classList.add('active');
+    counter.textContent    = String(current + 1).padStart(2,'0') + ' / ' + String(total).padStart(2,'0');
+    progress.style.width   = ((current + 1) / total * 100) + '%';
+    slideLabel.textContent = labels[current];
+  }
+
+  document.getElementById('btn-next').addEventListener('click', () => goTo(current + 1));
+  document.getElementById('btn-prev').addEventListener('click', () => goTo(current - 1));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goTo(current + 1); }
+    if (e.key === 'ArrowLeft')  { e.preventDefault(); goTo(current - 1); }
+  });
+
+  progress.style.width = (1 / total * 100) + '%';
+
+  // Fullscreen
+  const fsBtn = document.getElementById('btn-fullscreen');
+  fsBtn.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen();
+    } else {
+      document.exitFullscreen();
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    const icon = fsBtn.querySelector('i');
+    icon.setAttribute('data-lucide', document.fullscreenElement ? 'minimize-2' : 'maximize-2');
+    lucide.createIcons();
+  });
+
+  // Init Lucide icons
+  lucide.createIcons();
+</script>
+</body>
+</html>

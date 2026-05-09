@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flash Talks — Motion Industries</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --red: #F61A01;
+  --red-dim: rgba(246,26,1,0.12);
+  --red-glow: rgba(246,26,1,0.3);
+  --bg: #0D0D0D;
+  --bg2: #141414;
+  --bg3: #1C1C1C;
+  --fg: #FFFFFF;
+  --fg2: #A8A8A8;
+  --fg3: #555;
+  --border: rgba(255,255,255,0.08);
+  --border-red: rgba(246,26,1,0.35);
+  --scale: 1;
+}
+
+@media (min-width: 1440px) { :root { --scale: 1.25; } }
+@media (min-width: 1920px) { :root { --scale: 1.5; } }
+@media (min-width: 2560px) { :root { --scale: 2; } }
+
+html, body {
+  width: 100%; height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'Syne', sans-serif;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+#cursor, #cursor-ring {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+#cursor {
+  width: calc(8px * var(--scale));
+  height: calc(8px * var(--scale));
+  background: var(--red);
+  box-shadow: 0 0 calc(12px * var(--scale)) var(--red-glow);
+}
+#cursor-ring {
+  width: calc(32px * var(--scale));
+  height: calc(32px * var(--scale));
+  border: calc(1.5px * var(--scale)) solid var(--red);
+  transition: transform 0.15s ease-out;
+}
+
+header {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: calc(4rem * var(--scale));
+  background: rgba(13,13,13,0.85);
+  backdrop-filter: blur(calc(12px * var(--scale)));
+  border-bottom: calc(1px * var(--scale)) solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 calc(3rem * var(--scale));
+  z-index: 100;
+}
+
+.logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: calc(1.8rem * var(--scale));
+  letter-spacing: 0.05em;
+  color: var(--fg);
+}
+.logo span { color: var(--red); }
+
+.subtitle {
+  font-family: 'DM Mono', monospace;
+  font-size: calc(0.75rem * var(--scale));
+  color: var(--fg3);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+main {
+  padding-top: calc(6rem * var(--scale));
+  padding-bottom: calc(4rem * var(--scale));
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hero {
+  text-align: center;
+  margin-bottom: calc(4rem * var(--scale));
+  padding: 0 calc(2rem * var(--scale));
+}
+
+.hero h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: calc(5rem * var(--scale));
+  line-height: 0.95;
+  margin-bottom: calc(1rem * var(--scale));
+  letter-spacing: 0.02em;
+}
+
+.hero p {
+  font-size: calc(1.2rem * var(--scale));
+  color: var(--fg2);
+  max-width: 50ch;
+  margin: 0 auto;
+  line-height: 1.5;
+}
+
+.presentations {
+  width: 100%;
+  max-width: calc(1400px * var(--scale));
+  padding: 0 calc(3rem * var(--scale));
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(320px * var(--scale)), 1fr));
+  gap: calc(2rem * var(--scale));
+}
+
+.card {
+  background: var(--bg2);
+  border: calc(1px * var(--scale)) solid var(--border);
+  border-radius: calc(8px * var(--scale));
+  padding: calc(2rem * var(--scale));
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: calc(4px * var(--scale));
+  background: var(--red);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s ease;
+}
+
+.card:hover::before {
+  transform: scaleX(1);
+}
+
+.card:hover {
+  border-color: var(--border-red);
+  transform: translateY(calc(-4px * var(--scale)));
+}
+
+.card-number {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: calc(3rem * var(--scale));
+  color: rgba(246,26,1,0.2);
+  line-height: 1;
+  margin-bottom: calc(1rem * var(--scale));
+}
+
+.card-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: calc(2rem * var(--scale));
+  color: var(--fg);
+  line-height: 1.1;
+  margin-bottom: calc(0.5rem * var(--scale));
+}
+
+.card-subtitle {
+  font-family: 'DM Mono', monospace;
+  font-size: calc(0.75rem * var(--scale));
+  color: var(--red);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: calc(1.2rem * var(--scale));
+}
+
+.card-desc {
+  font-size: calc(0.95rem * var(--scale));
+  color: var(--fg2);
+  line-height: 1.5;
+  margin-bottom: calc(1.5rem * var(--scale));
+}
+
+.card-meta {
+  display: flex;
+  gap: calc(1.5rem * var(--scale));
+  margin-bottom: calc(1.5rem * var(--scale));
+  font-size: calc(0.85rem * var(--scale));
+  color: var(--fg3);
+}
+
+.card-meta div {
+  display: flex;
+  align-items: center;
+  gap: calc(0.4rem * var(--scale));
+}
+
+.card-meta i {
+  width: calc(14px * var(--scale));
+  height: calc(14px * var(--scale));
+  color: var(--red);
+}
+
+.card-link {
+  display: inline-block;
+  padding: calc(0.8rem * var(--scale)) calc(1.5rem * var(--scale));
+  background: transparent;
+  border: calc(1.5px * var(--scale)) solid var(--border-red);
+  color: var(--red);
+  text-decoration: none;
+  font-family: 'DM Mono', monospace;
+  font-size: calc(0.85rem * var(--scale));
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-radius: calc(4px * var(--scale));
+  transition: all 0.25s ease;
+}
+
+.card-link:hover {
+  background: var(--red);
+  color: #000;
+  border-color: var(--red);
+}
+
+footer {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: calc(3rem * var(--scale));
+  background: rgba(13,13,13,0.85);
+  backdrop-filter: blur(calc(12px * var(--scale)));
+  border-top: calc(1px * var(--scale)) solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+footer p {
+  font-family: 'DM Mono', monospace;
+  font-size: calc(0.7rem * var(--scale));
+  color: var(--fg3);
+  letter-spacing: 0.05em;
+}
+
+footer span {
+  color: var(--red);
+}
+
+/* Grid background */
+.grid-bg {
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(246,26,1,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(246,26,1,0.03) 1px, transparent 1px);
+  background-size: calc(60px * var(--scale)) calc(60px * var(--scale));
+  pointer-events: none;
+  z-index: 0;
+}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<div class="grid-bg"></div>
+
+<header>
+  <div style="display:flex; align-items:center; gap:calc(1rem * var(--scale));">
+    <img src="icon.png" alt="Motion" style="width:calc(40px * var(--scale)); height:calc(40px * var(--scale)); object-fit:contain;">
+    <div style="display:flex; flex-direction:column; justify-content:center;">
+      <div class="logo">MOTION <span>FLASH TALKS</span></div>
+      <div class="subtitle">Apresentações Rápidas · 5 Minutos</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>Flash Talks<br><span style="color:var(--red)">Motion Industries</span></h1>
+    <p>Apresentações técnicas de 5 minutos sobre engenharia de sistemas complexos, AI em produção e migração incremental em escala industrial.</p>
+  </div>
+
+  <div class="presentations">
+
+    <!-- Apresentação 0 -->
+    <div class="card">
+      <div class="card-number">00</div>
+      <div class="card-title">Motion em Números</div>
+      <div class="card-subtitle">Escala Industrial</div>
+      <div class="card-desc">
+        $8 bilhões em vendas. 200 mil clientes. 12.814 tabelas DB2.
+        COBOL com 15.000+ linhas. IA em produção com 5M de produtos indexados.
+        Números que impressionam.
+      </div>
+      <div class="card-meta">
+        <div><i data-lucide="clock"></i> 5 min</div>
+        <div><i data-lucide="layers"></i> 8 slides</div>
+        <div><i data-lucide="users"></i> Recrutamento</div>
+      </div>
+      <a href="0-motion-numbers/index.html" class="card-link">Ver Apresentação →</a>
+    </div>
+
+    <!-- Apresentação 1 -->
+    <div class="card">
+      <div class="card-number">01</div>
+      <div class="card-title">Knowledge Base para AI</div>
+      <div class="card-subtitle">Documentação Navegável</div>
+      <div class="card-desc">
+        Como documentar sistemas técnicos complexos para que agentes de AI consigam navegar.
+        Estrutura, índices, links explícitos. De 25 mil arquivos .md a contexto navegável.
+      </div>
+      <div class="card-meta">
+        <div><i data-lucide="clock"></i> 5-6 min</div>
+        <div><i data-lucide="layers"></i> 8 slides</div>
+        <div><i data-lucide="users"></i> Técnica/Educacional</div>
+      </div>
+      <a href="1-kb-para-ai/index.html" class="card-link">Ver Apresentação →</a>
+    </div>
+
+    <!-- Apresentação 2 -->
+    <div class="card">
+      <div class="card-number">02</div>
+      <div class="card-title">MCP — Memória para AI</div>
+      <div class="card-subtitle">Model Context Protocol</div>
+      <div class="card-desc">
+        Como dar memória real a agentes de AI usando MCP. Sem LLM próprio, sem banco vetorial,
+        sem infra. Só Python + arquivos .md. Tools simples que dão superpoderes à AI.
+      </div>
+      <div class="card-meta">
+        <div><i data-lucide="clock"></i> 5-6 min</div>
+        <div><i data-lucide="layers"></i> 7 slides</div>
+        <div><i data-lucide="users"></i> Técnica/Educacional</div>
+      </div>
+      <a href="2-mcp-memoria-ai/index.html" class="card-link">Ver Apresentação →</a>
+    </div>
+
+    <!-- Apresentação 5 -->
+    <div class="card">
+      <div class="card-number">03</div>
+      <div class="card-title">COBOL + React</div>
+      <div class="card-subtitle">Migração Incremental</div>
+      <div class="card-desc">
+        COBOL de 15k linhas convivendo com React. 259 telas ExtJS migrando incrementalmente.
+        12.814 tabelas DB2 em dual-write com Postgres. 0 downtime. Engenharia de verdade.
+      </div>
+      <div class="card-meta">
+        <div><i data-lucide="clock"></i> 5 min</div>
+        <div><i data-lucide="layers"></i> 8 slides</div>
+        <div><i data-lucide="users"></i> Recrutamento</div>
+      </div>
+      <a href="3-legado-moderno/index.html" class="card-link">Ver Apresentação →</a>
+    </div>
+
+  </div>
+</main>
+
+<footer>
+  <p>Motion Industries · Aurum Tech Team · <span>Engineering at Scale</span></p>
+</footer>
+
+<script>
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursor-ring');
+
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+    ring.style.left = e.clientX + 'px';
+    ring.style.top = e.clientY + 'px';
+  });
+
+  document.querySelectorAll('.card-link').forEach(link => {
+    link.addEventListener('mouseenter', () => {
+      ring.style.transform = 'translate(-50%, -50%) scale(1.4)';
+    });
+    link.addEventListener('mouseleave', () => {
+      ring.style.transform = 'translate(-50%, -50%) scale(1)';
+    });
+  });
+
+  lucide.createIcons();
+</script>
+
+</body>
+</html>
